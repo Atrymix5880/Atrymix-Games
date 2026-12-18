@@ -148,6 +148,29 @@ try {
     "Minesweeper must reveal safe cells on the first click");
   await closeGame();
 
+  // 2048: one swipe must change the board with a single input gesture.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await launchGame("AG2");
+  const boardBefore = await page.evaluate(() => JSON.stringify(world.b));
+  const gameCanvas = page.locator("#canvas");
+  const canvasBox = await gameCanvas.boundingBox();
+  const swipeX = canvasBox.x + canvasBox.width * 0.62;
+  const swipeY = canvasBox.y + canvasBox.height * 0.5;
+  await page.mouse.move(swipeX, swipeY);
+  await page.mouse.down();
+  await page.mouse.move(swipeX - 100, swipeY, { steps: 4 });
+  await page.mouse.up();
+  await page.waitForFunction(
+    before => JSON.stringify(world.b) !== before,
+    boardBefore,
+    { timeout: 2500 }
+  );
+  const afterSwipe = await page.evaluate(() => JSON.stringify(world.b));
+  await page.waitForTimeout(180);
+  assert.equal(await page.evaluate(() => JSON.stringify(world.b)), afterSwipe,
+    "one swipe must not repeat as multiple 2048 moves");
+  await closeGame();
+
   // Sokoban: movement and undo must restore the player position.
   await launchGame("AGQ");
   await page.keyboard.press("ArrowRight");
