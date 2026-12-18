@@ -106,6 +106,31 @@ try {
   await page.keyboard.up("ArrowUp");
   await closeGame();
 
+  // Pong: switching to local mode must enable the second paddle.
+  await launchGame("AGP");
+  await page.locator("#gameMode").click();
+  assert.equal(await page.evaluate(() => world.mode), "local", "Pong must switch to local two-player mode");
+  const pongBefore = await page.evaluate(() => world.cy);
+  await page.keyboard.down("ArrowUp");
+  await page.waitForTimeout(120);
+  await page.keyboard.up("ArrowUp");
+  assert.ok((await page.evaluate(() => world.cy)) < pongBefore,
+    "Pong player two must move the right paddle with Arrow Up");
+  await closeGame();
+
+  // Air Hockey has its own field and the second local striker.
+  await launchGame("AGH");
+  await page.locator("#gameMode").click();
+  assert.equal(await page.evaluate(() => world.mode), "local",
+    "Air Hockey must switch to local two-player mode");
+  const hockeyBefore = await page.evaluate(() => world.cy);
+  await page.keyboard.down("ArrowUp");
+  await page.waitForTimeout(120);
+  await page.keyboard.up("ArrowUp");
+  assert.ok((await page.evaluate(() => world.cy)) < hockeyBefore,
+    "Air Hockey player two must move the right striker with Arrow Up");
+  await closeGame();
+
   // Connect Four: a vertical four-in-a-row must finish the round.
   await launchGame("AGC");
   for (const column of [0, 1, 0, 1, 0, 1, 0]) {
