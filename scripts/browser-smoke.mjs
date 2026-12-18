@@ -98,6 +98,14 @@ try {
   assert.ok(Number(await page.locator("#score").textContent()) > 0, "Tetris hard drop must score");
   await closeGame();
 
+  // Jumper: holding Up through a landing must trigger the higher jump.
+  await launchGame("AGJ");
+  await page.keyboard.down("ArrowUp");
+  await page.waitForFunction(() => typeof world !== "undefined" && world && world.v < -13,
+    { timeout: 8000 });
+  await page.keyboard.up("ArrowUp");
+  await closeGame();
+
   // Connect Four: a vertical four-in-a-row must finish the round.
   await launchGame("AGC");
   for (const column of [0, 1, 0, 1, 0, 1, 0]) {
