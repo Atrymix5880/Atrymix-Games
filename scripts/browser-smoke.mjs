@@ -22,6 +22,10 @@ try {
 
     const cardCount = await page.locator("#games article.game").count();
     assert.equal(cardCount, 23, viewport.name + ": all 23 game cards must render");
+    if (viewport.name === "mobile") {
+      const pageOverflows = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+      assert.equal(pageOverflows, false, "mobile page must not have horizontal overflow");
+    }
 
     for (const id of gameIds) {
       const launch = page.locator('#games [data-p="' + id + '"]').first();
@@ -49,6 +53,25 @@ try {
     }
     console.log(viewport.name + ": all 23 games opened, started, paused, resumed and closed.");
   }
+
+  // Mobile controls must be visible and occupy separate touch targets.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("http://127.0.0.1:4173", { waitUntil: "domcontentloaded" });
+  await page.locator('#games [data-p="AGT"]').first().click();
+  await page.locator("#start").click();
+  const touchButtons = page.locator("#touchpad button");
+  assert.equal(await touchButtons.count(), 5, "Tetris must expose five mobile control buttons");
+  const touchBoxes = await touchButtons.evaluateAll(elements => elements.map(el => {
+    const r = el.getBoundingClientRect();
+    return { x:r.x, y:r.y, right:r.right, bottom:r.bottom };
+  }));
+  for (let i=0;i<touchBoxes.length;i++) for (let j=i+1;j<touchBoxes.length;j++) {
+    const a=touchBoxes[i], b=touchBoxes[j];
+    const overlap=a.x<b.right && a.right>b.x && a.y<b.bottom && a.bottom>b.y;
+    assert.equal(overlap, false, "Tetris mobile touch targets must not overlap");
+  }
+  await page.locator("#close").click();
+  await page.locator("#modal").waitFor({ state: "hidden" });
 
   // Exercise actual moves and win/reveal paths, not just the shell lifecycle.
   await page.setViewportSize({ width: 1365, height: 900 });
