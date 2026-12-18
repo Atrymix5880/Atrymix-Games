@@ -161,6 +161,13 @@ try {
     "Music Keys challenge must accept the first note");
   await closeGame();
 
+  // Bubble Shooter: a shot must occupy the first free cell in the chosen column.
+  await launchGame("AGX");
+  await page.locator("#domboard .cell").nth(4).click();
+  assert.equal((await page.locator("#domboard .cell").nth(44).textContent()).trim(), "●",
+    "Bubble Shooter must place the shot in the selected column");
+  await closeGame();
+
   // Whack-a-Mole: hitting the visible target must award points.
   await launchGame("AGW");
   await page.locator("#domboard .cell").filter({ hasText: "●" }).first().click();
