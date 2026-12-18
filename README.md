@@ -51,4 +51,4 @@ The leaderboard is a **personal, local leaderboard**. There is no online account
 
 ## Status
 
-This is an actively developed arcade project. The JavaScript bundle is syntax-checked before deployment. Game mechanics and controls are still being refined; full manual testing across desktop, tablet and phone browsers is not yet complete.
+This is an actively developed arcade project. GitHub Actions checks JavaScript syntax, the 23-game catalogue, and runs Chromium browser tests at desktop (1365×900) and mobile (390×844) viewports. The browser suite opens, starts, pauses, resumes and closes all 23 games, and exercises selected gameplay paths in Tetris, Connect Four, Minesweeper, Sokoban, Mahjong, Lights Out, Music Keys and Whack-a-Mole. These automated checks do not replace full manual testing on physical phones, tablets and different browsers; the remaining game mechanics continue to be refined.
