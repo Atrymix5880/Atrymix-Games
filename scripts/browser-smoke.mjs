@@ -50,6 +50,93 @@ try {
     console.log(viewport.name + ": all 23 games opened, started, paused, resumed and closed.");
   }
 
+  // Exercise actual moves and win/reveal paths, not just the shell lifecycle.
+  await page.setViewportSize({ width: 1365, height: 900 });
+  await page.goto("http://127.0.0.1:4173", { waitUntil: "domcontentloaded" });
+
+  async function launchGame(id) {
+    await page.locator('#games [data-p="' + id + '"]').first().click();
+    await page.locator("#modal.show").waitFor({ state: "visible" });
+    await page.locator("#start").click();
+    await page.waitForFunction(
+      () => getComputedStyle(document.querySelector("#overlay")).display === "none"
+    );
+  }
+  async function closeGame() {
+    await page.locator("#close").click();
+    await page.locator("#modal").waitFor({ state: "hidden" });
+  }
+
+  // Tetris: hard drop must award points.
+  await launchGame("AGT");
+  await page.keyboard.down("Space");
+  await page.waitForTimeout(110);
+  await page.keyboard.up("Space");
+  assert.ok(Number(await page.locator("#score").textContent()) > 0, "Tetris hard drop must score");
+  await closeGame();
+
+  // Connect Four: a vertical four-in-a-row must finish the round.
+  await launchGame("AGC");
+  for (const column of [0, 1, 0, 1, 0, 1, 0]) {
+    await page.locator("#domboard .cell").nth(column).click();
+  }
+  assert.equal((await page.locator("#status").textContent()).trim(), "FINISHED",
+    "Connect Four must detect a vertical win");
+  assert.match(await page.locator("#ovtitle").textContent(), /Four in a row/i);
+  await closeGame();
+
+  // Minesweeper: first reveal is safe and reveals at least the selected cell.
+  await launchGame("AGMZ");
+  await page.locator("#domboard .cell").first().click();
+  assert.ok(await page.locator("#domboard .cell.on").count() > 0,
+    "Minesweeper must reveal safe cells on the first click");
+  await closeGame();
+
+  // Sokoban: movement and undo must restore the player position.
+  await launchGame("AGQ");
+  await page.keyboard.press("ArrowUp");
+  await page.waitForFunction(
+    () => document.querySelectorAll("#domboard .cell")[34]?.textContent === "●"
+  );
+  await page.locator("#domboard button.secondary").click();
+  await page.waitForFunction(
+    () => document.querySelectorAll("#domboard .cell")[44]?.textContent === "●"
+  );
+  await closeGame();
+
+  // Mahjong: the open matching outer pair can be removed.
+  await launchGame("AGZ");
+  await page.locator("#domboard .cell").nth(2).click();
+  await page.locator("#domboard .cell").nth(9).click();
+  assert.equal(
+    await page.locator("#domboard .cell").nth(2).evaluate(el => getComputedStyle(el).visibility),
+    "hidden",
+    "Mahjong must remove a matching free pair"
+  );
+  await closeGame();
+
+  // Lights Out: a tile click must update the score.
+  await launchGame("AGY");
+  await page.locator("#domboard .cell").first().click();
+  assert.equal((await page.locator("#score").textContent()).trim(), "5",
+    "Lights Out move must update the score");
+  await closeGame();
+
+  // Music Keys: the first expected note in the challenge must advance the sequence.
+  await launchGame("AGM");
+  await page.locator("#challengeMode").click();
+  await page.locator('#domboard [data-n="0"]').click();
+  assert.match(await page.locator("#pianoStatus").textContent(), /1\s*\/\s*8/,
+    "Music Keys challenge must accept the first note");
+  await closeGame();
+
+  // Whack-a-Mole: hitting the visible target must award points.
+  await launchGame("AGW");
+  await page.locator("#domboard .cell").filter({ hasText: "●" }).first().click();
+  assert.ok(Number(await page.locator("#score").textContent()) >= 10,
+    "Whack-a-Mole target hit must score");
+  await closeGame();
+
   assert.deepEqual(pageErrors, [], "browser must not emit uncaught page errors");
   console.log("Browser smoke tests passed on desktop and mobile viewports.");
 } finally {
