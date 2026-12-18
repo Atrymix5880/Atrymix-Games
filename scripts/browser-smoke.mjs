@@ -117,13 +117,13 @@ try {
 
   // Sokoban: movement and undo must restore the player position.
   await launchGame("AGQ");
-  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowRight");
   await page.waitForFunction(
-    () => document.querySelectorAll("#domboard .cell")[34]?.textContent === "●"
+    () => document.querySelectorAll("#domboard .cell")[44]?.textContent === "●"
   );
   await page.locator("#domboard button.secondary").click();
   await page.waitForFunction(
-    () => document.querySelectorAll("#domboard .cell")[44]?.textContent === "●"
+    () => document.querySelectorAll("#domboard .cell")[43]?.textContent === "●"
   );
   await closeGame();
 
