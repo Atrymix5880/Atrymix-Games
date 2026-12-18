@@ -105,7 +105,7 @@ try {
   }
   assert.equal((await page.locator("#status").textContent()).trim(), "FINISHED",
     "Connect Four must detect a vertical win");
-  assert.match(await page.locator("#ovtitle").textContent(), /Four in a row/i);
+  assert.match(await page.locator("#ovtitle").textContent(), /Player 1 wins/i);
   await closeGame();
 
   // Minesweeper: first reveal is safe and reveals at least the selected cell.
