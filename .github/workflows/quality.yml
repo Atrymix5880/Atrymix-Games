@@ -18,3 +18,18 @@ jobs:
           node-version: 20
       - name: Validate arcade catalogue and JavaScript syntax
         run: node scripts/smoke-test.mjs
+      - name: Install browser test runner
+        run: npm install --no-save playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Start static arcade server
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/atrymix-server.log 2>&1 &
+          for attempt in {1..15}; do
+            if curl -fsS http://127.0.0.1:4173 >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/atrymix-server.log
+          exit 1
+      - name: Test every game on desktop and mobile
+        run: node scripts/browser-smoke.mjs
